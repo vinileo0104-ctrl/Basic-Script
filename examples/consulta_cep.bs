@@ -1,0 +1,216 @@
+import guilib
+import httplib
+import jsonlib
+
+gui_create("Basic Script - Consulta CEP", 520, 420)
+
+// Estado da interface
+let cep_input = "01001000"
+let carregando = false
+let erro_msg = ""
+
+// Dados do endereço
+let logradouro = ""
+let bairro = ""
+let localidade = ""
+let uf = ""
+let estado = ""
+let ddd = ""
+
+// Controle de teclado (evita repetir letra ao segurar a tecla)
+let teclas_ant = {}
+let cursor_timer = 0
+
+// Função auxiliar para detectar clique único de tecla
+let numeros = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+for n in numeros start
+    teclas_ant[n] = false
+end
+teclas_ant["ENTER"] = false
+teclas_ant["MOUSE_LEFT"] = false
+
+// Faz uma busca inicial automática ao abrir
+let url_base = "https://viacep.com.br"
+let resp_ini = http_get(url_base + "/ws/" + cep_input + "/json/")
+if http_status() == 200 start
+    if json_valid(resp_ini) start
+        logradouro = json_get(resp_ini, "logradouro")
+        bairro = json_get(resp_ini, "bairro")
+        localidade = json_get(resp_ini, "localidade")
+        uf = json_get(resp_ini, "uf")
+        estado = json_get(resp_ini, "estado")
+        ddd = json_get(resp_ini, "ddd")
+    end
+end
+
+while gui_update() start
+    let dt = gui_delta_time()
+    cursor_timer = cursor_timer + dt
+    if cursor_timer > 1.0 start
+        cursor_timer = 0
+    end
+
+    // Fundo escuro moderno
+    gui_clear(22, 26, 38)
+
+    // Cabeçalho
+    gui_rect(0, 0, 520, 58, 32, 38, 56)
+    gui_text("CONSULTA DE CEP - BASIC SCRIPT", 24, 21, 241, 196, 15)
+
+    // Label e Caixa de Input do CEP
+    gui_text("Digite o CEP (8 numeros) e pressione ENTER ou clique em Buscar:", 24, 78, 180, 190, 210)
+    gui_rect(24, 102, 240, 40, 35, 42, 60)
+    gui_rect(25, 103, 238, 38, 16, 19, 28)
+
+    // Texto digitado + cursor piscante
+    let texto_visivel = cep_input
+    if cursor_timer < 0.5 start
+        texto_visivel = texto_visivel + "|"
+    end
+    gui_text(texto_visivel, 38, 114, 255, 255, 255)
+
+    // Botão Buscar (x: 278, y: 102, w: 105, h: 40)
+    let mx = gui_mouse_x()
+    let my = gui_mouse_y()
+    let hover_buscar = false
+    if mx >= 278 start
+        if mx <= 383 start
+            if my >= 102 start
+                if my <= 142 start
+                    hover_buscar = true
+                end
+            end
+        end
+    end
+
+    if hover_buscar == true start
+        gui_rect(278, 102, 105, 40, 58, 224, 130)
+    else start
+        gui_rect(278, 102, 105, 40, 46, 204, 113)
+    end
+    gui_text("BUSCAR", 304, 114, 15, 20, 30)
+
+    // Botão Limpar (x: 393, y: 102, w: 103, h: 40)
+    let hover_limpar = false
+    if mx >= 393 start
+        if mx <= 496 start
+            if my >= 102 start
+                if my <= 142 start
+                    hover_limpar = true
+                end
+            end
+        end
+    end
+
+    if hover_limpar == true start
+        gui_rect(393, 102, 103, 40, 240, 95, 80)
+    else start
+        gui_rect(393, 102, 103, 40, 231, 76, 60)
+    end
+    gui_text("LIMPAR", 420, 114, 255, 255, 255)
+
+    // Captura digitação de 0 a 9 (máximo 8 dígitos)
+    for n in numeros start
+        let atual = gui_is_key_down(n)
+        if atual == true start
+            if teclas_ant[n] == false start
+                if len(cep_input) < 8 start
+                    cep_input = cep_input + n
+                end
+            end
+        end
+        teclas_ant[n] = atual
+    end
+
+    // Detecta clique no botão Limpar
+    let click_atual = gui_is_key_down("MOUSE_LEFT")
+    let clicou = false
+    if click_atual == true start
+        if teclas_ant["MOUSE_LEFT"] == false start
+            clicou = true
+        end
+    end
+    teclas_ant["MOUSE_LEFT"] = click_atual
+
+    if clicou == true start
+        if hover_limpar == true start
+            cep_input = ""
+            erro_msg = ""
+            logradouro = ""
+            bairro = ""
+            localidade = ""
+            uf = ""
+            estado = ""
+            ddd = ""
+        end
+    end
+
+    // Detecta acionamento da busca (ENTER ou clique em Buscar)
+    let enter_atual = gui_is_key_down("ENTER")
+    let disparar_busca = false
+    if enter_atual == true start
+        if teclas_ant["ENTER"] == false start
+            disparar_busca = true
+        end
+    end
+    teclas_ant["ENTER"] = enter_atual
+
+    if clicou == true start
+        if hover_buscar == true start
+            disparar_busca = true
+        end
+    end
+
+    // Executa a requisição HTTP + Parse JSON
+    if disparar_busca == true start
+        if len(cep_input) != 8 start
+            erro_msg = "O CEP precisa ter exatamente 8 digitos!"
+            logradouro = ""
+        else start
+            erro_msg = ""
+            let resp = http_get(url_base + "/ws/" + cep_input + "/json/")
+            if http_status() != 200 start
+                erro_msg = "Erro na API (Status HTTP: " + http_status() + ")"
+                logradouro = ""
+            else start
+                if json_valid(resp) == false start
+                    erro_msg = "Resposta invalida do servidor."
+                    logradouro = ""
+                else start
+                    let tem_erro = json_get(resp, "erro")
+                    if tem_erro != nil start
+                        erro_msg = "CEP nao encontrado na base de dados."
+                        logradouro = ""
+                    else start
+                        logradouro = json_get(resp, "logradouro")
+                        bairro = json_get(resp, "bairro")
+                        localidade = json_get(resp, "localidade")
+                        uf = json_get(resp, "uf")
+                        estado = json_get(resp, "estado")
+                        ddd = json_get(resp, "ddd")
+                    end
+                end
+            end
+        end
+    end
+
+    // Card de Resultados
+    gui_rect(24, 165, 472, 225, 32, 38, 56)
+
+    if len(erro_msg) > 0 start
+        gui_text("AVISO:", 44, 190, 231, 76, 60)
+        gui_text(erro_msg, 44, 215, 255, 180, 180)
+    else start
+        if len(localidade) > 0 start
+            gui_text("ENDERECO ENCONTRADO:", 44, 185, 46, 204, 113)
+
+            gui_text("Logradouro:  " + logradouro, 44, 220, 240, 245, 255)
+            gui_text("Bairro:      " + bairro, 44, 250, 240, 245, 255)
+            gui_text("Cidade/UF:   " + localidade + " - " + uf, 44, 280, 240, 245, 255)
+            gui_text("Estado:      " + estado, 44, 310, 240, 245, 255)
+            gui_text("DDD:         (" + ddd + ")", 44, 340, 241, 196, 15)
+        else start
+            gui_text("Nenhum CEP carregado. Clique em LIMPAR e digite um novo CEP.", 44, 255, 150, 160, 180)
+        end
+    end
+end

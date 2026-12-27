@@ -1,0 +1,6 @@
+import listlib
+
+print(soma([1, 2, 3]))
+let p = ponto(10, 20)
+print(p["nome"])
+print(p["coords"])

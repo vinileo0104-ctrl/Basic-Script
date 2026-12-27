@@ -1,0 +1,5 @@
+// bs saudar.bs Leonardo "dois nomes"
+let a = args()
+for nome in a start
+    print("Oi, " + nome)
+end

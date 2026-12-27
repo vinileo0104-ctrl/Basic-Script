@@ -1,0 +1,17 @@
+{
+  "name": "basic-script",
+  "displayName": "Basic Script",
+  "description": "Cores para arquivos .bs, com suporte ao CKS",
+  "version": "0.1.0",
+  "publisher": "leonardo",
+  "engines": { "vscode": "^1.75.0" },
+  "categories": ["Programming Languages"],
+  "main": "./extension.js",
+  "activationEvents": ["onLanguage:basicscript"],
+  "contributes": {
+    "languages": [{ "id": "basicscript", "aliases": ["Basic Script"], "extensions": [".bs"], "configuration": "./language-configuration.json" }],
+    "grammars": [{ "language": "basicscript", "scopeName": "source.basicscript", "path": "./syntaxes/bs.tmLanguage.json" }],
+    "configurationDefaults": { "[basicscript]": { "editor.semanticHighlighting.enabled": true } },
+    "snippets": [{ "language": "basicscript", "path": "./snippets.json" }]
+  }
+}

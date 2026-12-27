@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Basic Script: documentação</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --bg: #f6f7fb;
+            --fg: #1c1e2e;
+            --mute: #575b75;
+            --line: #d8dbea;
+            --code: #fff;
+            --key: #3538b8;
+            --swap: #ffd873
+        }
+
+        @media (prefers-color-scheme:dark) {
+            :root {
+                color-scheme: dark;
+                --bg: #181a29;
+                --fg: #e8e9f4;
+                --mute: #a9adc8;
+                --line: #33364f;
+                --code: #202338;
+                --key: #a5a8ff;
+                --swap: #6b5310
+            }
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--fg);
+            font: 17px/1.65 "Segoe UI", system-ui, sans-serif
+        }
+
+        .page {
+            max-width: 1040px;
+            margin: auto;
+            padding: 24px;
+            display: grid;
+            grid-template-columns: 190px minmax(0, 1fr);
+            gap: 48px
+        }
+
+        nav {
+            position: sticky;
+            top: 24px;
+            align-self: start;
+            display: grid;
+            gap: 4px
+        }
+
+        a {
+            color: var(--key)
+        }
+
+        nav a {
+            text-decoration: none
+        }
+
+        nav a:hover {
+            text-decoration: underline
+        }
+
+        h1 {
+            font-size: 3rem;
+            line-height: 1.1;
+            margin: 0 0 12px
+        }
+
+        h2 {
+            margin: 56px 0 8px;
+            padding-top: 16px;
+            border-top: 1px solid var(--line)
+        }
+
+        p {
+            max-width: 68ch
+        }
+
+        pre,
+        code {
+            font-family: Consolas, "Cascadia Mono", monospace;
+            font-size: .92em
+        }
+
+        pre {
+            background: var(--code);
+            border-left: 4px solid var(--key);
+            padding: 14px 18px;
+            overflow-x: auto;
+            line-height: 1.5
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%
+        }
+
+        td {
+            border-bottom: 1px solid var(--line);
+            padding: 6px 10px 6px 0;
+            vertical-align: top
+        }
+
+        button {
+            font: inherit;
+            padding: 8px 16px;
+            border: 2px solid var(--key);
+            background: none;
+            color: var(--key);
+            border-radius: 6px;
+            cursor: pointer
+        }
+
+        button[aria-pressed=true] {
+            background: var(--key);
+            color: var(--bg)
+        }
+
+        mark {
+            background: var(--swap);
+            color: inherit;
+            border-radius: 3px
+        }
+
+        @media(max-width:700px) {
+            .page {
+                grid-template-columns: 1fr;
+                gap: 16px
+            }
+
+            nav {
+                position: static;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 12px
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="page">
+        <nav aria-label="Seções">
+            <a href="#instalar">Instalar</a><a href="#sintaxe">Sintaxe</a><a href="#listas">Listas e dicionários</a><a href="#cks">CKS</a><a
+                href="#funcoes">Funções nativas</a><a href="#arquivos">Arquivos</a><a href="#bibliotecas">Bibliotecas</a><a href="#bundle">Bundle</a><a href="#limites">Limitações</a>
+        </nav>
+        <main>
+            <h1>Basic Script</h1>
+            <p>Uma linguagem interpretada, escrita em Rust, em que você pode trocar o nome das palavras-chave.
+                Experimente:</p>
+            <button id="troca" aria-pressed="false">Usar minhas próprias palavras</button>
+            <pre id="demo" aria-live="polite"></pre>
+            <p>Ela existe porque o autor não tinha o Python instalado e ficou com preguiça de instalar.</p>
+
+            <h2 id="instalar">Instalar e rodar</h2>
+            <p>Na pasta do projeto, compile e rode o <code>instalar.bat</code>, que coloca o <code>bs</code> no PATH.
+                Depois abra um novo <code>cmd</code>.</p>
+            <pre>cargo build --release
+instalar.bat
+bs programa.bs</pre>
+
+            <h2 id="sintaxe">Sintaxe</h2>
+            <p>Blocos abrem com <code>start</code>, na mesma linha do <code>if</code>, <code>while</code> ou
+                <code>fn</code>, e fecham com <code>end</code>. O <code>;</code> é opcional e <code>//</code> inicia um
+                comentário.</p>
+            <pre class="run">let nome = "Ana"
+let pontos = 0
+while pontos &lt; 3 start
+    pontos = pontos + 1
+end
+print(nome + " fez " + str(pontos))</pre>
+            <p>Uma cadeia <code>if / else if / else</code> é um bloco só e usa um único <code>end</code>.</p>
+            <pre class="run">let idade = int(input("Sua idade: "))
+if idade &gt; 130 start
+    print("Documento, por favor")
+else if idade &gt;= 18 start
+    print("Pode entrar")
+else start
+    print("Volte daqui a alguns anos")
+end</pre>
+            <p>Funções precisam ser declaradas antes de serem chamadas. Não existe um <code>main</code> automático.</p>
+            <pre class="run">fn area(raio) start
+    return raio * raio * 3.14
+end
+print(round(area(12) * 100) / 100)</pre>
+            <table>
+                <tr>
+                    <td>Valores</td>
+                    <td>número, texto, lista, dicionário, <code>true</code>, <code>false</code>, <code>nil</code></td>
+                </tr>
+                <tr>
+                    <td>Contas</td>
+                    <td><code>+ - * / %</code> (o <code>+</code> também junta textos)</td>
+                </tr>
+                <tr>
+                    <td>Comparação</td>
+                    <td><code>== != &lt; &lt;= &gt; &gt;=</code></td>
+                </tr>
+                <tr>
+                    <td>Negação</td>
+                    <td><code>!</code></td>
+                </tr>
+                <tr>
+                    <td>Falso em condições</td>
+                    <td><code>false</code>, <code>nil</code>, <code>0</code>, <code>""</code>, <code>[]</code> e <code>{}</code></td>
+                </tr>
+            </table>
+
+            <h2 id="listas">Listas, dicionários e <code>for</code></h2>
+<p>O índice começa em 0. O <code>for</code> percorre listas e textos (letra por letra). Para um dicionário, use <code>keys(d)</code>.</p>
+<pre class="run">let frutas = ["uva", "kiwi"]
+push(frutas, "manga")
+frutas[0] = "banana"
+for f in frutas start
+    print(f)
+end
+
+let jogador = {nome: "Ana", pontos: 10}
+jogador["pontos"] = jogador["pontos"] + 5
+for k in keys(jogador) start
+    print(k + ": " + jogador[k])
+end</pre>
+<table><tr><td><code>push(lista, v)</code></td><td>Adiciona no fim</td></tr><tr><td><code>pop(lista)</code></td><td>Remove e devolve o último (ou <code>nil</code>)</td></tr><tr><td><code>insert(lista, i, v)</code></td><td>Insere na posição</td></tr><tr><td><code>remove(lista, i)</code></td><td>Remove da posição e devolve</td></tr><tr><td><code>contains(x, v)</code></td><td>Existe na lista ou no texto?</td></tr><tr><td><code>join(lista, sep)</code></td><td>Junta em um texto</td></tr><tr><td><code>split(texto, sep)</code></td><td>Divide em uma lista</td></tr><tr><td><code>keys(d)</code>, <code>values(d)</code></td><td>Chaves e valores, na ordem das chaves</td></tr><tr><td><code>has_key(d, chave)</code></td><td>A chave existe?</td></tr><tr><td><code>delete(d, chave)</code></td><td>Apaga a chave</td></tr></table>
+<h2 id="cks">Custom Keywords System (CKS)</h2>
+            <p><code>define original = "apelido"</code> cria outro nome para uma palavra. O apelido vale no arquivo
+                inteiro, inclusive onde você o usaria como nome de variável.</p>
+            <pre class="run">define let = "crie"
+define print = "mostre"
+crie x = 10
+mostre(x)</pre>
+            <p>Não podem ser usados como apelido: <code>define</code>, <code>start</code>, <code>end</code> e
+                <code>else</code>.</p>
+
+            <h2 id="funcoes">Funções nativas</h2>
+            <table>
+                <tr>
+                    <td><code>print(v)</code></td>
+                    <td>Mostra um valor</td>
+                </tr>
+                <tr>
+                    <td><code>args()</code></td><td>Lista com os argumentos do script</td></tr><tr><td><code>input(texto)</code></td>
+                    <td>Lê uma linha do teclado, sempre como texto</td>
+                </tr>
+                <tr>
+                    <td><code>len(s)</code></td>
+                    <td>Tamanho de texto, lista ou dicionário</td>
+                </tr>
+                <tr>
+                    <td><code>upper(s)</code>, <code>lower(s)</code></td>
+                    <td>Maiúsculas e minúsculas</td>
+                </tr>
+                <tr>
+                    <td><code>type(v)</code></td>
+                    <td>Nome do tipo</td>
+                </tr>
+                <tr>
+                    <td><code>str(v)</code>, <code>int(v)</code>, <code>float(v)</code>, <code>bool(v)</code></td>
+                    <td>Conversões</td>
+                </tr>
+                <tr>
+                    <td><code>abs(n)</code>, <code>round(n)</code>, <code>sqrt(n)</code></td>
+                    <td>Valor absoluto, arredondamento e raiz</td>
+                </tr>
+                <tr>
+                    <td><code>min(a, b, ...)</code>, <code>max(a, b, ...)</code></td>
+                    <td>Menor e maior número</td>
+                </tr>
+            </table>
+
+            <h2 id="arquivos">Arquivos e pastas</h2>
+            <p>Caminhos e conteúdos são textos. Use <code>/</code> nos caminhos, porque <code>\</code> é caractere de
+                escape. As funções que gravam, apagam ou criam devolvem <code>true</code>; se falharem, o programa para
+                com um erro.</p>
+            <table>
+                <tr>
+                    <td><code>read_file(path)</code></td>
+                    <td>Lê o conteúdo</td>
+                </tr>
+                <tr>
+                    <td><code>write_file(path, content)</code></td>
+                    <td>Cria ou sobrescreve</td>
+                </tr>
+                <tr>
+                    <td><code>append_file(path, content)</code></td>
+                    <td>Acrescenta no final</td>
+                </tr>
+                <tr>
+                    <td><code>read_lines(path)</code></td>
+                    <td>Texto com as linhas separadas por <code>\n</code></td>
+                </tr>
+                <tr>
+                    <td><code>write_lines(path, content)</code></td>
+                    <td>Grava as linhas de um texto</td>
+                </tr>
+                <tr>
+                    <td><code>file_exists(path)</code></td>
+                    <td>O caminho existe?</td>
+                </tr>
+                <tr>
+                    <td><code>is_file(path)</code>, <code>is_dir(path)</code></td>
+                    <td>É arquivo? É pasta?</td>
+                </tr>
+                <tr>
+                    <td><code>file_size(path)</code></td>
+                    <td>Tamanho em bytes</td>
+                </tr>
+                <tr>
+                    <td><code>delete_file(path)</code></td>
+                    <td>Apaga, sem pedir confirmação</td>
+                </tr>
+                <tr>
+                    <td><code>rename_file(old, new)</code></td>
+                    <td>Renomeia ou move</td>
+                </tr>
+                <tr>
+                    <td><code>copy_file(src, dest)</code></td>
+                    <td>Copia</td>
+                </tr>
+                <tr>
+                    <td><code>create_dir(path)</code>, <code>create_dir_all(path)</code></td>
+                    <td>Cria uma pasta, ou o caminho inteiro</td>
+                </tr>
+                <tr>
+                    <td><code>list_dir(path)</code></td>
+                    <td>Nomes em ordem, um por linha, num texto</td>
+                </tr>
+            </table>
+            <p>Para percorrer linhas ou nomes de arquivos, use <code>split(read_lines(path), "\n")</code>.</p>
+<pre class="run">write_file("dados.txt", "Ana\n")
+append_file("dados.txt", "Xadrez\n")
+if file_exists("dados.txt") start
+    print(read_file("dados.txt"))
+end</pre>
+
+            <h2 id="bibliotecas">Bibliotecas nativas</h2>
+<p><code>import nome</code> carrega <code>nome.dll</code> (<code>.so</code> no Linux, <code>.dylib</code> no macOS) da pasta do script. Bibliotecas em C usam <code>include/basic_libs.h</code> e exportam <code>bs_module_init</code>. Listas e dicionários ainda não podem ser passados a elas.</p>
+<p>Exemplos de funções:</p>
+<table><tr><td><code>gui_create(titulo, w, h)</code>, <code>gui_update()</code></td><td>Abre a janela e mantém o laço</td></tr><tr><td><code>gui_clear(r, g, b)</code>, <code>gui_rect(x, y, w, h, r, g, b)</code>, <code>gui_text(t, x, y, r, g, b)</code></td><td>Desenho</td></tr><tr><td><code>gui_is_key_down(tecla)</code>, <code>gui_mouse_x()</code>, <code>gui_mouse_y()</code></td><td>Teclado e mouse</td></tr><tr><td><code>gui_width()</code>, <code>gui_height()</code>, <code>gui_delta_time()</code>, <code>gui_fps()</code></td><td>Tela e tempo</td></tr><tr><td><code>http_get(url)</code>, <code>http_status()</code></td><td>Requisição HTTP (<code>httplib</code>)</td></tr><tr><td><code>json_valid(t)</code>, <code>json_get(t, chave)</code></td><td>Leitura de JSON (<code>jsonlib</code>)</td></tr></table>
+
+<h2 id="bundle">Gerar um bundle</h2>
+<p>Cria uma pasta com o executável, o script e as bibliotecas importadas, para rodar o programa sem chamar o <code>bs</code>.</p>
+<pre>bs bundle programa.bs [pasta-de-saida]</pre>
+<h2 id="limites">Limitações</h2>
+            <ul>
+                <li>Não há <code>break</code>, <code>continue</code>, <code>and</code> nem <code>or</code>.</li>
+                <li>Uma função não consegue alterar variáveis criadas fora dela.</li>
+                <li>A recursão é limitada a cerca de 128 chamadas, e cada <code>while</code> ou <code>for</code> a 1.000.000 de voltas.</li>
+            </ul>
+        </main>
+    </div>
+    <script>
+        const codigo = `{let} idade = 20
+{if} idade >= 18 {start}
+    {print}("Pode entrar")
+{end}`;
+        const normal = { let: 'let', if: 'if', start: 'start', print: 'print', end: 'end' };
+        const meu = { let: 'crie', if: 'se', start: 'start', print: 'mostre', end: 'end' };
+        const botao = document.getElementById('troca');
+        function desenhar() {
+            const on = botao.getAttribute('aria-pressed') === 'true';
+            const defs = on ? 'define let = "crie"\ndefine if = "se"\ndefine print = "mostre"\n\n' : '';
+            const html = codigo.replace(/\{(\w+)\}/g, (_, k) => on && meu[k] !== k ? `<mark>${meu[k]}</mark>` : normal[k]);
+            document.getElementById('demo').innerHTML = defs + html.replace('>=', '&gt;=');
+        }
+        botao.onclick = () => { botao.setAttribute('aria-pressed', botao.getAttribute('aria-pressed') !== 'true'); desenhar(); };
+        desenhar();
+    </script>
+</body>
+
+</html>

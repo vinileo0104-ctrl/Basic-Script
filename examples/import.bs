@@ -1,0 +1,7 @@
+// Example: load a native library placed beside this file.
+// Windows: examples/mathlib.dll
+// Linux:   examples/mathlib.so
+// macOS:   examples/mathlib.dylib
+import mathlib
+
+print("Biblioteca mathlib carregada.")

@@ -1,0 +1,26 @@
+// Arrays
+let frutas = ["maçã", "banana"]
+push(frutas, "uva")
+insert(frutas, 1, "laranja")
+print(frutas[0])
+print(join(frutas, ", "))
+print(contains(frutas, "banana"))
+let removida = remove(frutas, 1)
+let ultima = pop(frutas)
+
+// Dictionaries: keys without quotes are strings too
+let pessoa = {nome: "Ada", idade: 37}
+print(pessoa["nome"])
+pessoa["cidade"] = "Londres"
+print(has_key(pessoa, "idade"))
+print(join(keys(pessoa), ", "))
+print(join(values(pessoa), ", "))
+delete(pessoa, "idade")
+
+// Strings and arrays
+let palavras = split("um|dois|três", "|")
+print(join(palavras, " / "))
+
+for chave in keys(pessoa) start
+    print(chave)
+end

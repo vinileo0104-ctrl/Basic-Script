@@ -1,0 +1,5 @@
+import syslib
+
+sys_run("dir")
+let codigo = sys_run("cargo --version")
+print("Saiu com código " + codigo)

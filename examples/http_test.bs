@@ -1,0 +1,22 @@
+import httplib
+import jsonlib
+
+// Teste 1: POST montando a rota com /post
+let base_httpbin = "https://httpbin.org"
+let payload = "{}"
+payload = json_set(payload, "jogador", "Leonardo")
+payload = json_set(payload, "jogo", "Space Shooter")
+payload = json_set(payload, "recorde", 90)
+
+let resp = http_post(base_httpbin + "/post", payload)
+print("Status POST: " + http_status())
+print("Jogador: " + json_get(resp, "json.jogador"))
+print("Recorde: " + json_get(resp, "json.recorde"))
+
+// Teste 2: GET em API pública real (ViaCEP)
+let base_viacep = "https://viacep.com.br"
+let cep = "01001000"
+let cep_json = http_get(base_viacep + "/ws/" + cep + "/json/")
+print("Status ViaCEP: " + http_status())
+print("Logradouro: " + json_get(cep_json, "logradouro"))
+print("Cidade: " + json_get(cep_json, "localidade"))

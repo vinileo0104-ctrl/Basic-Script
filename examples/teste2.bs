@@ -1,0 +1,8 @@
+fn main() start
+    let x = int(input("Digite um número: "))
+    let y = int(input("Digite outro número: "))
+    print("Soma: " + (x + y))
+
+end
+
+main()

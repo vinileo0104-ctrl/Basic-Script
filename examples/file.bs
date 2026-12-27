@@ -1,0 +1,9 @@
+fn main() start
+    let nome = input("Digite seu nome: ")
+    write_file("dados.txt", nome)
+
+    let jogo = input("Digite seu jogo preferido: ")
+    append_file("dados.txt", "\n" + jogo)
+end
+
+main()

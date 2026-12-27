@@ -1,0 +1,29 @@
+import chesslib
+
+let jogo = chess_new()
+while true start
+    for linha in chess_board(jogo) start
+        print(linha)
+    end
+    let estado = chess_status(jogo)
+    print(estado)
+    if estado == "xeque-mate" start
+        break
+    end
+    if estado == "afogamento" start
+        break
+    end
+    if estado == "empate" start
+        break
+    end
+
+    let lance = input("Lance (ex: e2e4, ou sair): ")
+    if lance == "sair" start
+        break
+    end
+    if contains(chess_moves(jogo), lance) start
+        jogo = chess_move(jogo, lance)
+    else start
+        print("Lance ilegal!")
+    end
+end

@@ -1,0 +1,35 @@
+import chesslib
+import ucilib
+
+print("Enfrentando: " + uci_start("./axiom23.exe"))
+let jogo = chess_new()
+
+while true start
+    for linha in chess_board(jogo) start
+        print(linha)
+    end
+    let estado = chess_status(jogo)
+    print(estado)
+    if estado == "xeque-mate" or estado == "afogamento" or estado == "empate" start
+        break
+    end
+
+    // as brancas são você, as pretas são a engine
+    if contains(jogo, " w ") start
+        let lance = input("Seu lance (ex: e2e4, ou sair): ")
+        if lance == "sair" start
+            break
+        end
+        if contains(chess_moves(jogo), lance) start
+            jogo = chess_move(jogo, lance)
+        else start
+            print("Lance ilegal!")
+        end
+    else start
+        let resposta = uci_bestmove(jogo, 1000)
+        print("Engine jogou: " + resposta)
+        jogo = chess_move(jogo, resposta)
+    end
+end
+
+uci_quit()

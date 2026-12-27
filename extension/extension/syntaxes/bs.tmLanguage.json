@@ -1,0 +1,87 @@
+{
+  "scopeName": "source.basicscript",
+  "patterns": [
+    {
+      "name": "comment.line.double-slash.bs",
+      "match": "//.*$"
+    },
+    {
+      "name": "string.quoted.double.bs",
+      "begin": "\"",
+      "end": "\"|$",
+      "patterns": [
+        {
+          "name": "constant.character.escape.bs",
+          "match": "\\\\."
+        }
+      ]
+    },
+    {
+      "comment": "Destaca declarações do CKS: define let = \"create\"",
+      "match": "\\b(define)\\s+([\\p{L}_][\\p{L}\\p{N}_]*)\\s*(=)\\s*(\")([\\p{L}_][\\p{L}\\p{N}_]*)(\")",
+      "captures": {
+        "1": { "name": "keyword.control.directive.define.bs" },
+        "2": { "name": "keyword.other.original.bs" },
+        "3": { "name": "keyword.operator.assignment.bs" },
+        "4": { "name": "punctuation.definition.string.begin.bs" },
+        "5": { "name": "keyword.control.custom.bs" },
+        "6": { "name": "punctuation.definition.string.end.bs" }
+      }
+    },
+    {
+      "match": "\\b(fn)\\s+([\\p{L}_][\\p{L}\\p{N}_]*)",
+      "captures": {
+        "1": { "name": "storage.type.function.bs" },
+        "2": { "name": "entity.name.function.bs" }
+      }
+    },
+    {
+      "name": "keyword.control.bs",
+      "match": "\\b(if|else|while|for|in|import|start|end|return|break|continue|define|and|or)\\b"
+    },
+    {
+      "name": "storage.type.bs",
+      "match": "\\b(let|var|fn)\\b"
+    },
+    {
+      "name": "constant.language.bs",
+      "match": "\\b(true|false|nil)\\b"
+    },
+    {
+      "name": "support.function.bs",
+      "match": "\\b(print|input|args|len|type|str|int|float|bool|abs|round|min|max|sqrt|upper|lower|read_file|write_file|append_file|file_exists|is_file|is_dir|delete_file|rename_file|copy_file|create_dir|create_dir_all|list_dir|file_size|read_lines|write_lines|push|pop|insert|remove|contains|join|split|keys|values|has_key|delete)(?=\\s*\\()"
+    },
+    {
+      "name": "entity.name.function.bs",
+      "match": "\\b[\\p{L}_][\\p{L}\\p{N}_]*(?=\\s*\\()"
+    },
+    {
+      "name": "constant.numeric.bs",
+      "match": "\\b\\d+(\\.\\d+)?\\b"
+    },
+    {
+      "name": "keyword.operator.bs",
+      "match": "\\b(and|or)\\b|==|!=|<=|>=|[-+*/%=<>!]"
+    },
+    {
+      "name": "punctuation.section.braces.bs",
+      "match": "[{}]"
+    },
+    {
+      "name": "punctuation.section.brackets.bs",
+      "match": "[\\[\\]]"
+    },
+    {
+      "name": "punctuation.section.parens.bs",
+      "match": "[()]"
+    },
+    {
+      "name": "punctuation.separator.delimiter.bs",
+      "match": "[,.:;]"
+    },
+    {
+      "name": "variable.other.bs",
+      "match": "\\b[\\p{L}_][\\p{L}\\p{N}_]*\\b"
+    }
+  ]
+}

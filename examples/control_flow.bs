@@ -1,0 +1,16 @@
+// Demonstração de and, or, break e continue
+let i = 0
+
+while i < 10 and (i == 0 or i < 8) start
+    i = i + 1
+
+    if i == 3 start
+        continue
+    end
+
+    if i == 6 start
+        break
+    end
+
+    print(i)
+end

@@ -1,0 +1,173 @@
+import guilib
+
+gui_create("Basic Script - Space Shooter", 600, 500)
+
+// Carrega o recorde salvo no disco (se existir)
+let recorde = 0
+if file_exists("recorde.txt") start
+    let salvo = read_file("recorde.txt")
+    if len(salvo) > 0 start
+        recorde = int(salvo)
+    end
+end
+
+// Jogador
+let px = 280
+let py = 430
+let pw = 40
+let ph = 40
+let vel_jogador = 360
+
+// Tiros (Arrays dinâmicos!)
+let tx = []
+let ty = []
+let vel_tiro = 550
+let cooldown = 0
+
+// Meteoros
+let mx = [50, 180, 320, 480]
+let my = [-40, -160, -280, -100]
+let vel_meteoro = 200
+
+let pontos = 0
+let game_over = false
+
+while gui_update() start
+    let dt = gui_delta_time()
+    gui_clear(15, 18, 28)
+
+    if game_over == false start
+        // 1. Movimento da nave
+        if gui_is_key_down("A") start px = px - vel_jogador * dt end
+        if gui_is_key_down("D") start px = px + vel_jogador * dt end
+        if gui_is_key_down("LEFT") start px = px - vel_jogador * dt end
+        if gui_is_key_down("RIGHT") start px = px + vel_jogador * dt end
+
+        if px < 0 start px = 0 end
+        if px > gui_width() - pw start px = gui_width() - pw end
+
+        // 2. Sistema de tiro (SPACE ou Clique Esquerdo)
+        if cooldown > 0 start
+            cooldown = cooldown - dt
+        end
+
+        let atirou = false
+        if gui_is_key_down("SPACE") start atirou = true end
+        if gui_is_key_down("MOUSE_LEFT") start atirou = true end
+
+        if atirou == true start
+            if cooldown <= 0 start
+                push(tx, px + (pw / 2) - 3)
+                push(ty, py - 12)
+                cooldown = 0.22 // Dispara a cada 0.22 segundos
+            end
+        end
+
+        // 3. Atualiza e desenha os tiros
+        let t = 0
+        while t < len(tx) start
+            ty[t] = ty[t] - vel_tiro * dt
+            gui_rect(tx[t], ty[t], 6, 14, 241, 196, 15)
+
+            // Remove o tiro se saiu pelo topo da tela
+            if ty[t] < -20 start
+                remove(tx, t)
+                remove(ty, t)
+            else start
+                t = t + 1
+            end
+        end
+
+        // 4. Atualiza meteoros e checa colisões (com tiros e com o jogador)
+        let i = 0
+        while i < len(mx) start
+            my[i] = my[i] + vel_meteoro * dt
+
+            // Se desviou e passou pelo fundo
+            if my[i] > gui_height() start
+                my[i] = -40
+                mx[i] = (mx[i] + 173) % (gui_width() - 40)
+                pontos = pontos + 5
+                vel_meteoro = vel_meteoro + 3
+            end
+
+            // Checa se algum tiro acertou este meteoro
+            let atingido = false
+            let k = 0
+            while k < len(tx) start
+                if tx[k] < mx[i] + 35 start
+                    if tx[k] + 6 > mx[i] start
+                        if ty[k] < my[i] + 35 start
+                            if ty[k] + 14 > my[i] start
+                                atingido = true
+                                remove(tx, k)
+                                remove(ty, k)
+                            end
+                        end
+                    end
+                end
+                k = k + 1
+            end
+
+            if atingido == true start
+                // Destruiu o meteoro! +20 pontos e respawna no topo
+                pontos = pontos + 20
+                vel_meteoro = vel_meteoro + 4
+                my[i] = -40
+                mx[i] = (mx[i] + 211) % (gui_width() - 40)
+            end
+
+            // Desenha o meteoro vermelho
+            gui_rect(mx[i], my[i], 35, 35, 231, 76, 60)
+
+            // Colisão do meteoro com a nave do jogador
+            if px < mx[i] + 35 start
+                if px + pw > mx[i] start
+                    if py < my[i] + 35 start
+                        if py + ph > my[i] start
+                            game_over = true
+                            // Salva o novo recorde no arquivo se bateu a marca!
+                            if pontos > recorde start
+                                recorde = pontos
+                                write_file("recorde.txt", str(recorde))
+                            end
+                        end
+                    end
+                end
+            end
+
+            i = i + 1
+        end
+
+        // Atualiza recorde em tempo real se ultrapassar durante a partida
+        if pontos > recorde start
+            recorde = pontos
+        end
+
+        // 5. Desenha a nave do jogador (verde) e o canhão
+        gui_rect(px, py, pw, ph, 46, 204, 113)
+        gui_rect(px + 16, py - 6, 8, 8, 163, 228, 215)
+
+        // HUD
+        gui_text("Pontos: " + pontos + "   |   Recorde: " + recorde, 15, 15, 255, 255, 255)
+        gui_text("A/D ou Setas: Mover  |  SPACE ou Clique: Atirar", 15, 470, 150, 160, 180)
+        gui_text("FPS: " + int(gui_fps()), 525, 15, 120, 220, 150)
+
+    else start
+        // Tela de Game Over
+        gui_text("GAME OVER!", 255, 180, 231, 76, 60)
+        gui_text("Pontuacao Final: " + pontos, 225, 215, 255, 255, 255)
+        gui_text("Recorde Salvo: " + recorde, 232, 245, 241, 196, 15)
+        gui_text("Pressione ENTER para jogar novamente", 175, 290, 180, 180, 180)
+
+        if gui_is_key_down("ENTER") start
+            px = 280
+            pontos = 0
+            vel_meteoro = 200
+            tx = []
+            ty = []
+            my = [-40, -160, -280, -100]
+            game_over = false
+        end
+    end
+end

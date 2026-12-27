@@ -1,0 +1,10 @@
+fn main() start 
+    let idade = int(input("Sua idade: "))
+    if idade < 18 start
+        print("Não pode entrar")
+    else start
+        print("Pode entrar")
+    end    
+end
+
+main()

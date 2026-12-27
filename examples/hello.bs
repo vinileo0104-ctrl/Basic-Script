@@ -1,0 +1,30 @@
+// Basic Script 1.1.0 — 13 funções nativas da BSL
+
+define let = "create"
+define print = "show"
+
+fn main() start
+    create name = "Basic Script"
+    create version = 1.1
+
+    show("Hello from " + name)
+    show("Version: " + str(version))
+
+    create phrase = "Olá, mundo!"
+    show("Length: " + str(len(phrase)))
+    show("Uppercase: " + upper(phrase))
+    show("Lowercase: " + lower("BASIC SCRIPT"))
+    show("Type: " + type(version))
+
+    show("Integer: " + str(int("42")))
+    show("Float: " + str(float("3.5")))
+    show("Boolean: " + str(bool(1)))
+
+    show("Absolute: " + str(abs(-12)))
+    show("Rounded: " + str(round(3.7)))
+    show("Minimum: " + str(min(10, 5, 20)))
+    show("Maximum: " + str(max(10, 5, 20)))
+    show("Square root: " + str(sqrt(81)))
+end
+
+main()
