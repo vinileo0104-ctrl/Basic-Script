@@ -32,15 +32,12 @@ print(mathlib_version())
 
 O nome em `import mathlib` não inclui extensão. O interpretador procura `mathlib.dll`, `mathlib.so` ou `mathlib.dylib` conforme a plataforma.
 
-## ABI v2
+## ABI v1
 
-- Tipos suportados: `nil`, `number`, `bool`, `string`, `error`, `list` (`BS_TYPE_LIST`) e `dict` (`BS_TYPE_DICT`).
-- Chaves de dicionário são strings; o interpretador as envia em ordem alfabética.
-- Tudo o que o callback recebe é emprestado: não modifique nem guarde após o retorno.
-- O valor retornado é copiado **depois** que o callback retorna. Strings, itens e entradas precisam continuar válidos; nunca retorne memória da pilha.
-- Limites por valor: 64 níveis de aninhamento e 1.000.000 de elementos.
-- Bibliotecas compiladas com a SDK v1 continuam funcionando, sem listas nem dicionários. Para usar a v2, recompile com o novo header.
-- Uma biblioteca v2 precisa do interpretador 1.5.0 ou superior.
+- Tipos suportados: `nil`, `number`, `bool`, `string` e `error`.
+- Strings recebidas pelo callback são emprestadas e não devem ser guardadas após o retorno.
+- A string retornada deve permanecer válida até o callback retornar; o interpretador copia o conteúdo imediatamente. Literais de string e buffers estáticos são adequados.
+- Arrays e dicionários ainda não atravessam a ABI v1.
 - `BS_API` só é válido durante `bs_module_init`; não guarde seu ponteiro.
 - Funções nativas são registradas globalmente pelo nome. Evite colisões com funções padrão ou outros módulos.
 - Bibliotecas nativas executam código com os privilégios do processo. Importe apenas arquivos confiáveis.

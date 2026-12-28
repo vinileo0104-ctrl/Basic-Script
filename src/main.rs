@@ -1,6 +1,6 @@
 use std::{
     cell::RefCell,
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     rc::Rc,
     env, fs,
     io::{self, Write},
@@ -702,7 +702,10 @@ impl Parser {
     fn stmt(&mut self) -> Result<Stmt, String> {
         if matches!(self.kind(), Tok::Ident(s) if s == "import") {
             self.advance();
-            let name = self.ident()?;
+            let name = match self.advance() {
+                Tok::Ident(name) | Tok::Str(name) => name,
+                _ => return Err(format!("Linha {}: esperado nome de módulo ou caminho .bs após import", self.line())),
+            };
             return Ok(Stmt::Import(name));
         }
         if matches!(self.kind(),Tok::Ident(s) if s=="let"||s=="var") {
@@ -823,6 +826,7 @@ impl Parser {
             }
             Tok::Minus => Expr::Unary(Tok::Minus, Box::new(self.expr(7)?)),
             Tok::Bang => Expr::Unary(Tok::Bang, Box::new(self.expr(7)?)),
+            Tok::Ident(s) if s == "not" => Expr::Unary(Tok::Bang, Box::new(self.expr(7)?)),
             Tok::LParen => { let e=self.expr(0)?; self.expect(Tok::RParen, "')'")?; e }
             Tok::LBracket => { let mut a=Vec::new(); if self.kind()!=&Tok::RBracket { loop { a.push(self.expr(0)?); if self.kind()!=&Tok::Comma {break} self.advance(); if self.kind()==&Tok::RBracket {break} } } self.expect(Tok::RBracket, "']'")?; Expr::Array(a) }
             Tok::LBrace => { let mut d=Vec::new(); if self.kind()!=&Tok::RBrace { loop { let key=match self.kind().clone() { Tok::Ident(k)=>{self.advance(); Expr::Val(Value::Str(k))}, _=>self.expr(0)? }; self.expect(Tok::Colon, "':'")?; let val=self.expr(0)?; d.push((key,val)); if self.kind()!=&Tok::Comma {break} self.advance(); if self.kind()==&Tok::RBrace {break} } } self.expect(Tok::RBrace, "'}'")?; Expr::Dict(d) }
@@ -1142,6 +1146,8 @@ struct Interpreter {
     script_args: Vec<String>,
     native_libraries: Vec<NativeLibrary>,
     native_functions: HashMap<String, RegisteredNative>,
+    imported_scripts: HashSet<PathBuf>,
+    max_iterations: Option<usize>,
 }
 impl Interpreter {
     fn new(source_dir: PathBuf) -> Self {
@@ -1153,6 +1159,8 @@ impl Interpreter {
             script_args: Vec::new(),
             native_libraries: Vec::new(),
             native_functions: HashMap::new(),
+            imported_scripts: HashSet::new(),
+            max_iterations: None,
         }
     }
     fn truth(v: &Value) -> bool {
@@ -1353,16 +1361,19 @@ impl Interpreter {
                 Stmt::While(c, b) => {
                     let mut count = 0usize;
                     while Self::truth(&self.eval(c)?) {
+                        if self.max_iterations.is_some_and(|limit| count >= limit) {
+                            return Err(format!("Loop excedeu o limite configurado de {} iterações", self.max_iterations.unwrap()));
+                        }
                         match self.exec(b)? {
                             Flow::Return(v) => return Ok(Flow::Return(v)),
                             Flow::Break => break,
-                            Flow::Continue => { count += 1; if count > 1_000_000 { return Err("Loop excedeu 1.000.000 iterações".into()); } continue; }
+                            Flow::Continue => {
+                                count += 1;
+                                continue;
+                            }
                             Flow::Normal => {}
                         }
                         count += 1;
-                        if count > 1_000_000 {
-                            return Err("Loop excedeu 1.000.000 iterações".into());
-                        }
                     }
                 }
                 Stmt::For(name, collection, body) => {
@@ -1374,7 +1385,9 @@ impl Interpreter {
                     let previous=self.vars.get(name).cloned();
                     let mut pending_return = None;
                     for (count,value) in values.into_iter().enumerate() {
-                        if count>=1_000_000 { return Err("Loop excedeu 1.000.000 iterações".into()); }
+                        if self.max_iterations.is_some_and(|limit| count >= limit) {
+                            return Err(format!("Loop excedeu o limite configurado de {} iterações", self.max_iterations.unwrap()));
+                        }
                         self.vars.insert(name.clone(),value);
                         match self.exec(body)? {
                             Flow::Return(result) => { pending_return = Some(result); break; }
@@ -1386,9 +1399,40 @@ impl Interpreter {
                     if let Some(result)=pending_return { return Ok(Flow::Return(result)); }
                 }
                 Stmt::Import(name) => {
+                    // Primeiro procura um módulo Basic Script (.bs), relativo ao arquivo
+                    // que está fazendo o import. Se não existir, tenta uma biblioteca nativa.
+                    let requested = Path::new(name);
+                    let mut script_path = self.source_dir.join(requested);
+                    if script_path.extension().is_none() {
+                        script_path.set_extension("bs");
+                    }
+                    if script_path.is_file() {
+                        let script_path = fs::canonicalize(&script_path)
+                            .map_err(|e| format!("import {name}: não foi possível resolver o caminho: {e}"))?;
+                        if self.imported_scripts.insert(script_path.clone()) {
+                            let source = fs::read_to_string(&script_path)
+                                .map_err(|e| format!("import {}: {e}", script_path.display()))?;
+                            let ast = parse_source(&source)
+                                .map_err(|e| format!("import {}: {e}", script_path.display()))?;
+                            let previous_dir = std::mem::replace(
+                                &mut self.source_dir,
+                                script_path.parent().unwrap_or_else(|| Path::new(".")).to_path_buf(),
+                            );
+                            let imported_result = self.exec(&ast);
+                            self.source_dir = previous_dir;
+                            match imported_result.map_err(|e| format!("import {}: {e}", script_path.display()))? {
+                                Flow::Normal => {},
+                                Flow::Return(_) => return Err(format!("import {}: 'return' fora de função", script_path.display())),
+                                Flow::Break => return Err(format!("import {}: 'break' fora de loop", script_path.display())),
+                                Flow::Continue => return Err(format!("import {}: 'continue' fora de loop", script_path.display())),
+                            }
+                        }
+                        continue;
+                    }
+
                     let path = native_library_path(name, &self.source_dir);
                     if !path.is_file() {
-                        return Err(format!("biblioteca '{name}' não encontrada. Esperado: {}", path.display()));
+                        return Err(format!("módulo '{name}' não encontrado. Procurado arquivo .bs em '{}' e biblioteca nativa em '{}'", self.source_dir.display(), path.display()));
                     }
                     if self.native_libraries.iter().any(|lib| lib.path == path) {
                         continue;
@@ -1411,13 +1455,14 @@ impl Interpreter {
     }
 }
 
-fn run(src: &str, source_path: &Path, script_args: Vec<String>) -> Result<(), String> {
+fn run(src: &str, source_path: &Path, script_args: Vec<String>, max_iterations: Option<usize>) -> Result<(), String> {
     let tokens = resolve_aliases(lex(src)?)?;
     let mut p = Parser::new(tokens);
     let ast = p.program()?;
     let source_dir = source_path.parent().unwrap_or_else(|| Path::new(".")).to_path_buf();
     let mut vm = Interpreter::new(source_dir);
     vm.script_args = script_args;
+    vm.max_iterations = max_iterations;
     match vm.exec(&ast)? {
         Flow::Normal => Ok(()),
         Flow::Return(_) => Err("'return' fora de uma função".into()),
@@ -1500,7 +1545,27 @@ fn bundle(source: &Path, destination: Option<&Path>) -> Result<PathBuf, String> 
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
+    let raw_args: Vec<String> = env::args().collect();
+    let mut max_iterations = env::var("BS_MAX_ITERATIONS").ok().and_then(|v| v.parse::<usize>().ok()).filter(|v| *v > 0);
+    let mut args = vec![raw_args[0].clone()];
+    let mut i = 1;
+    while i < raw_args.len() {
+        if raw_args[i] == "--max-iterations" {
+            if i + 1 >= raw_args.len() {
+                eprintln!("Uso: bs [--max-iterations N] <arquivo.bs> [argumentos...]");
+                process::exit(2);
+            }
+            match raw_args[i + 1].parse::<usize>() {
+                Ok(0) => max_iterations = None,
+                Ok(value) => max_iterations = Some(value),
+                Err(_) => { eprintln!("Valor inválido para --max-iterations: {}", raw_args[i + 1]); process::exit(2); }
+            }
+            i += 2;
+        } else {
+            args.push(raw_args[i].clone());
+            i += 1;
+        }
+    }
     let is_bundle = env::current_exe().is_ok_and(|exe| {
         exe.file_stem().is_some_and(|stem| stem != "bs") && exe.with_extension("bs").is_file()
     });
@@ -1529,7 +1594,7 @@ fn main() {
     } else if args.len() >= 2 {
         (PathBuf::from(&args[1]), args[2..].to_vec())
     } else {
-        eprintln!("Basic Script 1.5.0\nUso: bs <arquivo.bs> [argumentos...]\n     bs bundle <arquivo.bs> [diretório-de-saída]");
+        eprintln!("Basic Script 1.6.0\nUso: bs [--max-iterations N] <arquivo.bs> [argumentos...]\n     bs bundle <arquivo.bs> [diretório-de-saída]\nN=0 desativa o limite; padrão: ilimitado. Também aceita BS_MAX_ITERATIONS.");
         process::exit(2);
     };
 
@@ -1540,7 +1605,7 @@ fn main() {
             process::exit(1)
         }
     };
-    if let Err(e) = run(&src, &path, script_args) {
+    if let Err(e) = run(&src, &path, script_args, max_iterations) {
         eprintln!("Erro: {e}");
         process::exit(1);
     }
@@ -1596,6 +1661,19 @@ mod tests {
     fn import_statement_parses_module_name() {
         let ast = parse_program("import mathlib\n").unwrap();
         assert!(matches!(&ast[0], Stmt::Import(name) if name == "mathlib"));
+    }
+
+
+    #[test]
+    fn import_accepts_bs_path_string() {
+        let ast = parse_program("import \"libs/math.bs\"\n").unwrap();
+        assert!(matches!(&ast[0], Stmt::Import(name) if name == "libs/math.bs"));
+    }
+
+    #[test]
+    fn not_keyword_parses_as_logical_negation() {
+        let ast = parse_program("let x = not false\nlet y = not (1 > 2)\n").unwrap();
+        assert_eq!(ast.len(), 2);
     }
 
     #[test]

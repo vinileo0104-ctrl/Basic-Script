@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.0
+- Added imports for other `.bs` source files, including relative paths, nested imports and duplicate-import protection.
+- Kept native shared-library imports working alongside source modules.
+- Removed the hard-coded one-million-iteration loop ceiling.
+- Added optional loop limits through `--max-iterations` and `BS_MAX_ITERATIONS`; unlimited by default.
+- Added the `not` logical-negation keyword; `!` remains supported.
+- Replaced the old C-library example README with a project overview and usage guide.
+
 ## 1.5.0
 - Native ABI v2: lists and dictionaries can be passed to and returned from libraries.
 - Libraries export `bs_module_abi_version` (done by `BS_INIT`); v1 libraries keep working.

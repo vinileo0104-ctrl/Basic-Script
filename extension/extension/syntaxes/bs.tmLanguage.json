@@ -20,24 +20,40 @@
       "comment": "Destaca declarações do CKS: define let = \"create\"",
       "match": "\\b(define)\\s+([\\p{L}_][\\p{L}\\p{N}_]*)\\s*(=)\\s*(\")([\\p{L}_][\\p{L}\\p{N}_]*)(\")",
       "captures": {
-        "1": { "name": "keyword.control.directive.define.bs" },
-        "2": { "name": "keyword.other.original.bs" },
-        "3": { "name": "keyword.operator.assignment.bs" },
-        "4": { "name": "punctuation.definition.string.begin.bs" },
-        "5": { "name": "keyword.control.custom.bs" },
-        "6": { "name": "punctuation.definition.string.end.bs" }
+        "1": {
+          "name": "keyword.control.directive.define.bs"
+        },
+        "2": {
+          "name": "keyword.other.original.bs"
+        },
+        "3": {
+          "name": "keyword.operator.assignment.bs"
+        },
+        "4": {
+          "name": "punctuation.definition.string.begin.bs"
+        },
+        "5": {
+          "name": "keyword.control.custom.bs"
+        },
+        "6": {
+          "name": "punctuation.definition.string.end.bs"
+        }
       }
     },
     {
       "match": "\\b(fn)\\s+([\\p{L}_][\\p{L}\\p{N}_]*)",
       "captures": {
-        "1": { "name": "storage.type.function.bs" },
-        "2": { "name": "entity.name.function.bs" }
+        "1": {
+          "name": "storage.type.function.bs"
+        },
+        "2": {
+          "name": "entity.name.function.bs"
+        }
       }
     },
     {
       "name": "keyword.control.bs",
-      "match": "\\b(if|else|while|for|in|import|start|end|return|break|continue|define|and|or)\\b"
+      "match": "\\b(if|else|while|for|in|import|start|end|return|break|continue|define|and|or|not)\\b"
     },
     {
       "name": "storage.type.bs",
@@ -61,7 +77,7 @@
     },
     {
       "name": "keyword.operator.bs",
-      "match": "\\b(and|or)\\b|==|!=|<=|>=|[-+*/%=<>!]"
+      "match": "\\b(and|or|not)\\b|==|!=|<=|>=|[-+*/%=<>!]"
     },
     {
       "name": "punctuation.section.braces.bs",
