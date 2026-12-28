@@ -78,6 +78,7 @@ fn lex(src: &str) -> Result<Vec<Token>, String> {
     let mut i = 0;
     let mut line = 1;
     let mut out = Vec::new();
+    let mut depth = 0usize;
     while i < c.len() {
         let ch = c[i];
         if ch == ' ' || ch == '\t' || ch == '\r' {
@@ -85,17 +86,12 @@ fn lex(src: &str) -> Result<Vec<Token>, String> {
             continue;
         }
         if ch == '\n' || ch == ';' {
+            // Dentro de (), [] e {} a quebra de linha é só espaço.
+            if depth == 0 {
+                out.push(Token { kind: Tok::Newline, line });
+            }
             if ch == '\n' {
-                out.push(Token {
-                    kind: Tok::Newline,
-                    line,
-                });
                 line += 1;
-            } else {
-                out.push(Token {
-                    kind: Tok::Newline,
-                    line,
-                });
             }
             i += 1;
             continue;
@@ -105,6 +101,11 @@ fn lex(src: &str) -> Result<Vec<Token>, String> {
                 i += 1;
             }
             continue;
+        }
+        match ch {
+            '(' | '[' | '{' => depth += 1,
+            ')' | ']' | '}' => depth = depth.saturating_sub(1),
+            _ => {}
         }
         let start = i;
         let kind = match ch {
@@ -823,8 +824,8 @@ impl Parser {
             Tok::Minus => Expr::Unary(Tok::Minus, Box::new(self.expr(7)?)),
             Tok::Bang => Expr::Unary(Tok::Bang, Box::new(self.expr(7)?)),
             Tok::LParen => { let e=self.expr(0)?; self.expect(Tok::RParen, "')'")?; e }
-            Tok::LBracket => { let mut a=Vec::new(); if self.kind()!=&Tok::RBracket { loop { a.push(self.expr(0)?); if self.kind()!=&Tok::Comma {break} self.advance(); } } self.expect(Tok::RBracket, "']'")?; Expr::Array(a) }
-            Tok::LBrace => { let mut d=Vec::new(); if self.kind()!=&Tok::RBrace { loop { let key=match self.kind().clone() { Tok::Ident(k)=>{self.advance(); Expr::Val(Value::Str(k))}, _=>self.expr(0)? }; self.expect(Tok::Colon, "':'")?; let val=self.expr(0)?; d.push((key,val)); if self.kind()!=&Tok::Comma {break} self.advance(); } } self.expect(Tok::RBrace, "'}'")?; Expr::Dict(d) }
+            Tok::LBracket => { let mut a=Vec::new(); if self.kind()!=&Tok::RBracket { loop { a.push(self.expr(0)?); if self.kind()!=&Tok::Comma {break} self.advance(); if self.kind()==&Tok::RBracket {break} } } self.expect(Tok::RBracket, "']'")?; Expr::Array(a) }
+            Tok::LBrace => { let mut d=Vec::new(); if self.kind()!=&Tok::RBrace { loop { let key=match self.kind().clone() { Tok::Ident(k)=>{self.advance(); Expr::Val(Value::Str(k))}, _=>self.expr(0)? }; self.expect(Tok::Colon, "':'")?; let val=self.expr(0)?; d.push((key,val)); if self.kind()!=&Tok::Comma {break} self.advance(); if self.kind()==&Tok::RBrace {break} } } self.expect(Tok::RBrace, "'}'")?; Expr::Dict(d) }
             x => return Err(format!("Linha {}: expressão inesperada {x:?}", self.line())),
         };
         loop {
@@ -1547,6 +1548,12 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn collections_can_span_several_lines() {
+        let src = "let a = [\n 1, // um\n 2,\n]\nlet d = {\n x: a,\n y: len(\n a\n ),\n}\nprint(d)\n";
+        assert!(super::parse_source(src).is_ok());
+    }
+
     #[test]
     fn abi_round_trips_nested_collections() {
         use super::*;
